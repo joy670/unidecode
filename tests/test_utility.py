@@ -16,11 +16,12 @@ def get_cmd():
     return [sys.executable, "-c",
             "import sys; sys.path.insert(0, '%s'); from unidecode.util import main; main()" % (sys_path,)]
 
-def run(argv):
+def run(argv, stdin=b''):
     cmd = get_cmd()
-    p = subprocess.Popen(cmd + argv, stderr=subprocess.PIPE, stdout=subprocess.PIPE)
+    p = subprocess.Popen(cmd + argv, stdin=subprocess.PIPE,
+                         stderr=subprocess.PIPE, stdout=subprocess.PIPE)
 
-    out, err = p.communicate()
+    out, err = p.communicate(stdin)
 
     return out.decode('ascii'), err.decode('ascii'), p.returncode
 
@@ -75,3 +76,16 @@ class TestUnidecodeUtility(unittest.TestCase):
         out, err, rc = run(['-e', 'sjis', '-c', self.TEST_UNICODE.encode('sjis')])
         self.assertEqual(out, self.TEST_ASCII + '\n')
         self.assertEqual(rc, 0)
+
+    def test_commandline_empty(self):
+        # An empty -c argument is still -c: it must not fall back to stdin.
+        out, err, rc = run(['-c', ''], stdin=b'hello\n')
+        self.assertEqual(out, '\n')
+        self.assertEqual(rc, 0)
+
+    def test_file_and_empty_commandline(self):
+        out, err, rc = run(['-c', '', 'bar'])
+
+        r = re.compile(r"^Can't use both FILE and -c option$", re.M)
+        self.assertRegex(err, r)
+        self.assertEqual(rc, 1)
