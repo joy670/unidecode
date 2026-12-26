@@ -28,11 +28,11 @@ def main():
     encoding = args.encoding
 
     if args.path:
-        if args.text:
+        if args.text is not None:
             fatal("Can't use both FILE and -c option")
         else:
             stream = open(args.path, 'rb')
-    elif args.text:
+    elif args.text is not None:
         text = os.fsencode(args.text)
         # add a newline to the string if it comes from the
         # command line so that the result is printed nicely
